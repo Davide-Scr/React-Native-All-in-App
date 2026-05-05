@@ -116,12 +116,17 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#f9fafb',
   },
   display: {
     fontSize: 48,
     textAlign: 'right',
     marginBottom: 24,
+    padding: 20,
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    borderRadius: 12,
+    elevation: 4,
   },
   row: {
     flexDirection: 'row',
@@ -129,17 +134,20 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: '#e5e7eb',
     margin: 4,
     padding: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 4,
+    borderRadius: 10,
+    elevation: 2,
   },
   operator: {
-    backgroundColor: '#f9a825',
+    backgroundColor: '#f59e0b',
   },
   buttonText: {
     fontSize: 24,
+    fontWeight: '600',
+    color: '#1f2937',
   },
 });

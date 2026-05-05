@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
@@ -20,6 +22,70 @@ const nextColumn = (status: Task['status']) =>
 const prevColumn = (status: Task['status']) =>
   status === 'done' ? 'inprogress' : status === 'inprogress' ? 'todo' : 'todo';
 
+type DraggingTask = {
+  id: string;
+  fromStatus: Task['status'];
+} | null;
+
+function TaskCard({
+  task,
+  onMove,
+  onRemove,
+  isDragging,
+  onDragStart,
+  onDragEnd,
+}: {
+  task: Task;
+  onMove: (id: string, direction: 'next' | 'prev') => void;
+  onRemove: (id: string) => void;
+  isDragging: boolean;
+  onDragStart: (task: Task) => void;
+  onDragEnd: () => void;
+}) {
+  const scale = useSharedValue(1);
+
+  const pan = Gesture.Pan()
+    .onStart(() => {
+      onDragStart(task);
+      scale.value = withSpring(1.05);
+    })
+    .onEnd(() => {
+      scale.value = withSpring(1);
+      onDragEnd();
+    });
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[styles.card, animatedStyle, isDragging && styles.cardDragging]}>
+        <ThemedText style={styles.cardText}>{task.title}</ThemedText>
+        <View style={styles.cardActions}>
+          <TouchableOpacity
+            disabled={task.status === 'todo'}
+            style={[styles.smallButton, task.status === 'todo' && styles.disabledButton]}
+            onPress={() => onMove(task.id, 'prev')}>
+            <ThemedText style={styles.smallButtonText}>←</ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.smallButton, styles.deleteButton]}
+            onPress={() => onRemove(task.id)}>
+            <ThemedText style={styles.smallButtonText}>✕</ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            disabled={task.status === 'done'}
+            style={[styles.smallButton, task.status === 'done' && styles.disabledButton]}
+            onPress={() => onMove(task.id, 'next')}>
+            <ThemedText style={styles.smallButtonText}>→</ThemedText>
+          </TouchableOpacity>
+        </View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
 export default function TodoScreen() {
   const [tasks, setTasks] = useState<Task[]>([
     { id: '1', title: 'Scrivi il progetto', status: 'todo' },
@@ -27,6 +93,7 @@ export default function TodoScreen() {
     { id: '3', title: 'Consegna la versione finale', status: 'done' },
   ]);
   const [input, setInput] = useState('');
+  const [draggingTask, setDraggingTask] = useState<DraggingTask>(null);
 
   const addTask = () => {
     const title = input.trim();
@@ -50,6 +117,14 @@ export default function TodoScreen() {
 
   const removeTask = (id: string) => {
     setTasks(prev => prev.filter(task => task.id !== id));
+  };
+
+  const handleDragStart = (task: Task) => {
+    setDraggingTask({ id: task.id, fromStatus: task.status });
+  };
+
+  const handleDragEnd = () => {
+    setDraggingTask(null);
   };
 
   return (
@@ -76,28 +151,15 @@ export default function TodoScreen() {
               {column.title}
             </ThemedText>
             {tasks.filter(task => task.status === column.id).map(task => (
-              <View key={task.id} style={styles.card}>
-                <ThemedText style={styles.cardText}>{task.title}</ThemedText>
-                <View style={styles.cardActions}>
-                  <TouchableOpacity
-                    disabled={column.id === 'todo'}
-                    style={[styles.smallButton, column.id === 'todo' && styles.disabledButton]}
-                    onPress={() => moveTask(task.id, 'prev')}>
-                    <ThemedText style={styles.smallButtonText}>←</ThemedText>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.smallButton, styles.deleteButton]}
-                    onPress={() => removeTask(task.id)}>
-                    <ThemedText style={styles.smallButtonText}>✕</ThemedText>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    disabled={column.id === 'done'}
-                    style={[styles.smallButton, column.id === 'done' && styles.disabledButton]}
-                    onPress={() => moveTask(task.id, 'next')}>
-                    <ThemedText style={styles.smallButtonText}>→</ThemedText>
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <TaskCard
+                key={task.id}
+                task={task}
+                onMove={moveTask}
+                onRemove={removeTask}
+                isDragging={draggingTask?.id === task.id}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+              />
             ))}
           </View>
         ))}
@@ -110,11 +172,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: '#f9fafb',
   },
   header: {
     marginBottom: 16,
     textAlign: 'center',
+    color: '#1f2937',
   },
   inputRow: {
     flexDirection: 'row',
@@ -129,7 +192,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     borderWidth: 1,
     borderColor: '#d1d5db',
-    color: '#111827',
+    color: '#1f2937',
   },
   addButton: {
     backgroundColor: '#2563eb',
@@ -155,6 +218,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 18,
     fontWeight: '700',
+    color: '#1f2937',
   },
   card: {
     backgroundColor: '#fff',
@@ -167,9 +231,15 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+  cardDragging: {
+    shadowOpacity: 0.25,
+    elevation: 8,
+  },
   cardText: {
     marginBottom: 12,
     fontSize: 15,
+    color: '#1f2937',
+    fontWeight: '500',
   },
   cardActions: {
     flexDirection: 'row',
@@ -179,13 +249,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#1f2937',
+    backgroundColor: '#374151',
     justifyContent: 'center',
     alignItems: 'center',
   },
   smallButtonText: {
     color: '#fff',
     fontWeight: '700',
+    fontSize: 16,
   },
   deleteButton: {
     backgroundColor: '#ef4444',
