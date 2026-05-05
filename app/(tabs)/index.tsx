@@ -1,136 +1,99 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, TouchableOpacity, Dimensions } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, View, TouchableOpacity, Dimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
-const screenHeight = Dimensions.get('window').height;
+const screenWidth = Dimensions.get('window').width;
 
 export default function HomeScreen() {
-  const [display, setDisplay] = useState('0');
-  const [firstValue, setFirstValue] = useState<number | null>(null);
-  const [operator, setOperator] = useState<string>('');
-  const [isResult, setIsResult] = useState(false);
-
-  const inputDigit = (input: string) => {
-    if (input === '.' && display.includes('.')) return;
-    setDisplay(prev => {
-      if (prev === '0' || isResult) {
-        return input === '.' ? '0.' : input;
-      }
-      return prev + input;
-    });
-    if (isResult) setIsResult(false);
-  };
-
-  const handleOperator = (op: string) => {
-    if (firstValue === null) {
-      setFirstValue(parseFloat(display));
-      setOperator(op);
-      setDisplay('0');
-    } else if (operator) {
-      const result = compute();
-      setFirstValue(result);
-      setOperator(op);
-      setDisplay('0');
-    }
-    setIsResult(false);
-  };
-
-  const compute = (): number => {
-    const current = parseFloat(display);
-    if (firstValue === null) return current;
-    switch (operator) {
-      case '+':
-        return firstValue + current;
-      case '-':
-        return firstValue - current;
-      case '*':
-        return firstValue * current;
-      case '/':
-        return firstValue / current;
-      default:
-        return current;
-    }
-  };
-
-  const handleEquals = () => {
-    if (firstValue === null) return;
-    const result = compute();
-    if (!isFinite(result)) {
-      setDisplay('Error');
-    } else {
-      setDisplay(String(result));
-    }
-    setFirstValue(null);
-    setOperator('');
-    setIsResult(true);
-  };
-
-  const clear = () => {
-    setDisplay('0');
-    setFirstValue(null);
-    setOperator('');
-    setIsResult(false);
-  };
-
-  const renderButton = (label: string, onPress: () => void, style?: any) => (
-    <TouchableOpacity 
-      style={[styles.button, style]} 
-      onPress={onPress}
-      activeOpacity={0.7}>
-      <ThemedText style={styles.buttonText}>{label}</ThemedText>
-    </TouchableOpacity>
-  );
-
   return (
     <ThemedView style={styles.container}>
-      <View style={styles.header}>
-        <ThemedText type="title" style={styles.headerTitle}>
-          🧮 Calcolatrice
-        </ThemedText>
-      </View>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Hero Section */}
+        <View style={styles.heroSection}>
+          <ThemedText style={styles.heroEmoji}>📱</ThemedText>
+          <ThemedText style={styles.heroTitle}>
+            Applicazione Multi-Funzione
+          </ThemedText>
+          <ThemedText style={styles.heroSubtitle}>
+            I miei lavori di TPSI
+          </ThemedText>
+        </View>
 
-      <View style={styles.displayContainer}>
-        <ThemedText style={styles.display}>{display}</ThemedText>
-        <View style={styles.operatorDisplay}>
-          {operator && (
-            <>
-              <ThemedText style={styles.operatorSymbol}>{operator}</ThemedText>
-              <ThemedText style={styles.firstValueDisplay}>{firstValue}</ThemedText>
-            </>
-          )}
+        {/* Introduction Card */}
+        <View style={styles.card}>
+          <ThemedText style={styles.cardIcon}>💼</ThemedText>
+          <ThemedText style={styles.cardTitle}>
+            Benvenuto nel mio Portfolio
+          </ThemedText>
+          <ThemedText style={styles.cardDescription}>
+            Questa applicazione raccoglie i progetti sviluppati durante il corso di TPSI (Tecnologie di Programmazione per il Sistema Informatico). Qui potrai trovare esempi di frontend moderno con React Native e Expo.
+          </ThemedText>
         </View>
-      </View>
 
-      <View style={styles.buttonsContainer}>
-        <View style={styles.row}>
-          {renderButton('7', () => inputDigit('7'))}
-          {renderButton('8', () => inputDigit('8'))}
-          {renderButton('9', () => inputDigit('9'))}
-          {renderButton('÷', () => handleOperator('/'), styles.operatorBtn)}
+        {/* Features Grid */}
+        <ThemedText style={styles.sectionTitle}>Funzionalità</ThemedText>
+        <View style={styles.featuresGrid}>
+          <View style={styles.featureCard}>
+            <ThemedText style={styles.featureEmoji}>🧮</ThemedText>
+            <ThemedText style={styles.featureTitle}>Calcolatrice</ThemedText>
+            <ThemedText style={styles.featureDesc}>
+              Calcolatrice semplice con le 4 operazioni base
+            </ThemedText>
+          </View>
+
+          <View style={styles.featureCard}>
+            <ThemedText style={styles.featureEmoji}>🔢</ThemedText>
+            <ThemedText style={styles.featureTitle}>Calcolatrice Scientifica</ThemedText>
+            <ThemedText style={styles.featureDesc}>
+              Versione avanzata della calcolatrice
+            </ThemedText>
+          </View>
+
+          <View style={styles.featureCard}>
+            <ThemedText style={styles.featureEmoji}>📊</ThemedText>
+            <ThemedText style={styles.featureTitle}>Gestione Attività</ThemedText>
+            <ThemedText style={styles.featureDesc}>
+              Board Kanban con drag & drop
+            </ThemedText>
+          </View>
         </View>
-        <View style={styles.row}>
-          {renderButton('4', () => inputDigit('4'))}
-          {renderButton('5', () => inputDigit('5'))}
-          {renderButton('6', () => inputDigit('6'))}
-          {renderButton('×', () => handleOperator('*'), styles.operatorBtn)}
+
+        {/* Tech Stack Section */}
+        <ThemedText style={styles.sectionTitle}>Stack Tecnologico</ThemedText>
+        <View style={styles.techSection}>
+          <View style={styles.techTag}>
+            <ThemedText style={styles.techText}>React Native</ThemedText>
+          </View>
+          <View style={styles.techTag}>
+            <ThemedText style={styles.techText}>Expo</ThemedText>
+          </View>
+          <View style={styles.techTag}>
+            <ThemedText style={styles.techText}>TypeScript</ThemedText>
+          </View>
+          <View style={styles.techTag}>
+            <ThemedText style={styles.techText}>Reanimated</ThemedText>
+          </View>
         </View>
-        <View style={styles.row}>
-          {renderButton('1', () => inputDigit('1'))}
-          {renderButton('2', () => inputDigit('2'))}
-          {renderButton('3', () => inputDigit('3'))}
-          {renderButton('−', () => handleOperator('-'), styles.operatorBtn)}
+
+        {/* About Section */}
+        <View style={styles.aboutCard}>
+          <ThemedText style={styles.aboutTitle}>🎓 Progetto Scolastico</ThemedText>
+          <ThemedText style={styles.aboutText}>
+            Questo progetto è stato sviluppato come parte del corso TPSI, con l'obiettivo di imparare le tecnologie moderne di sviluppo mobile e desktop utilizzando React Native e Expo.
+          </ThemedText>
+          <ThemedText style={styles.aboutText}>
+            L'applicazione dimostra concetti come: gestione dello stato, animazioni, gesture handling, e UI design moderno.
+          </ThemedText>
         </View>
-        <View style={styles.row}>
-          {renderButton('0', () => inputDigit('0'), { flex: 2.1 })}
-          {renderButton('.', () => inputDigit('.'))}
-          {renderButton('+', () => handleOperator('+'), styles.operatorBtn)}
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <ThemedText style={styles.footerText}>
+            Davidé ✨ | 2026
+          </ThemedText>
         </View>
-        <View style={styles.row}>
-          {renderButton('C', clear, styles.clearBtn)}
-          {renderButton('=', handleEquals, styles.equalsBtn)}
-        </View>
-      </View>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -138,90 +101,145 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
-    paddingTop: 0,
+    backgroundColor: '#f0f4f8',
   },
-  header: {
+  heroSection: {
     backgroundColor: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
+    paddingVertical: 60,
     paddingHorizontal: 20,
-    paddingVertical: 24,
-    paddingTop: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerTitle: {
-    color: '#fff',
-    fontSize: 28,
+  heroEmoji: {
+    fontSize: 72,
+    marginBottom: 20,
+  },
+  heroTitle: {
+    fontSize: 32,
     fontWeight: '800',
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 8,
   },
-  displayContainer: {
-    backgroundColor: '#1e293b',
-    marginHorizontal: 16,
-    marginTop: 24,
-    marginBottom: 24,
+  heroSubtitle: {
+    fontSize: 16,
+    color: '#bfdbfe',
+    textAlign: 'center',
+  },
+  sectionTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#1f2937',
+    marginHorizontal: 20,
+    marginTop: 32,
+    marginBottom: 16,
+  },
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 20,
+    marginVertical: 20,
     paddingHorizontal: 20,
     paddingVertical: 24,
     borderRadius: 16,
-    elevation: 4,
+    elevation: 3,
+    borderLeftWidth: 4,
+    borderLeftColor: '#2563eb',
   },
-  display: {
-    fontSize: 64,
-    textAlign: 'right',
-    color: '#fff',
+  cardIcon: {
+    fontSize: 40,
+    marginBottom: 12,
+  },
+  cardTitle: {
+    fontSize: 20,
     fontWeight: '700',
+    color: '#1f2937',
+    marginBottom: 12,
   },
-  operatorDisplay: {
+  cardDescription: {
+    fontSize: 14,
+    color: '#6b7280',
+    lineHeight: 22,
+  },
+  featuresGrid: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    marginTop: 12,
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
     gap: 12,
   },
-  operatorSymbol: {
-    fontSize: 20,
-    color: '#60a5fa',
-    fontWeight: '600',
-  },
-  firstValueDisplay: {
-    fontSize: 16,
-    color: '#94a3b8',
-  },
-  buttonsContainer: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingBottom: 16,
-    justifyContent: 'flex-end',
-  },
-  row: {
-    flexDirection: 'row',
-    marginBottom: 12,
-    gap: 8,
-  },
-  button: {
-    flex: 1,
-    backgroundColor: '#334155',
+  featureCard: {
+    width: (screenWidth - 52) / 2,
+    backgroundColor: '#fff',
     paddingVertical: 20,
+    paddingHorizontal: 16,
     borderRadius: 12,
-    justifyContent: 'center',
     alignItems: 'center',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
+    elevation: 2,
+    justifyContent: 'center',
   },
-  buttonText: {
-    fontSize: 24,
+  featureEmoji: {
+    fontSize: 40,
+    marginBottom: 12,
+  },
+  featureTitle: {
+    fontSize: 14,
     fontWeight: '700',
-    color: '#f1f5f9',
+    color: '#1f2937',
+    textAlign: 'center',
+    marginBottom: 8,
   },
-  operatorBtn: {
-    backgroundColor: '#3b82f6',
+  featureDesc: {
+    fontSize: 12,
+    color: '#9ca3af',
+    textAlign: 'center',
   },
-  clearBtn: {
-    backgroundColor: '#ef4444',
-    flex: 1.05,
+  techSection: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 20,
+    gap: 8,
+    marginBottom: 24,
   },
-  equalsBtn: {
-    backgroundColor: '#10b981',
-    flex: 1.95,
+  techTag: {
+    backgroundColor: '#2563eb',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  techText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+  aboutCard: {
+    backgroundColor: '#fff',
+    marginHorizontal: 20,
+    marginBottom: 32,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    borderRadius: 16,
+    elevation: 3,
+    borderTopWidth: 4,
+    borderTopColor: '#10b981',
+  },
+  aboutTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1f2937',
+    marginBottom: 12,
+  },
+  aboutText: {
+    fontSize: 14,
+    color: '#6b7280',
+    lineHeight: 22,
+    marginBottom: 12,
+  },
+  footer: {
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 12,
+    color: '#9ca3af',
   },
 });

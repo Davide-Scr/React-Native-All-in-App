@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useState, useRef } from 'react';
+import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View, Dimensions, findNodeHandle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
 import { ThemedText } from '@/components/themed-text';
@@ -17,49 +17,90 @@ const columns = [
   { id: 'done', title: 'Fatto', icon: '✅' },
 ] as const;
 
+const COLUMN_WIDTH = 300;
+const COLUMN_MARGIN = 8;
 const nextColumn = (status: Task['status']) =>
   status === 'todo' ? 'inprogress' : status === 'inprogress' ? 'done' : 'done';
 const prevColumn = (status: Task['status']) =>
   status === 'done' ? 'inprogress' : status === 'inprogress' ? 'todo' : 'todo';
 
+type DraggingTask = {
+  id: string;
+  fromStatus: Task['status'];
+} | null;
+
+interface TaskCardProps {
+  task: Task;
+  onStatusChange: (id: string, newStatus: Task['status']) => void;
+  onRemove: (id: string) => void;
+  isDragging: boolean;
+  onDragStart: (id: string) => void;
+  onDragEnd: () => void;
+}
+
 function TaskCard({
   task,
-  onMove,
+  onStatusChange,
   onRemove,
-}: {
-  task: Task;
-  onMove: (id: string, direction: 'next' | 'prev') => void;
-  onRemove: (id: string) => void;
-}) {
+  isDragging,
+  onDragStart,
+  onDragEnd,
+}: TaskCardProps) {
   const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const zIndex = useSharedValue(0);
 
   const pan = Gesture.Pan()
+    .onStart(() => {
+      onDragStart(task.id);
+      zIndex.value = 1000;
+    })
     .onUpdate(event => {
-      translateX.value = event.translationX * 0.2;
+      translateX.value = event.translationX;
+      translateY.value = event.translationY;
     })
     .onEnd(event => {
-      if (Math.abs(event.velocityX) > 800) {
-        if (event.velocityX > 0 && task.status !== 'todo') {
-          runOnJS(onMove)(task.id, 'prev');
-          translateX.value = withSpring(40);
-        } else if (event.velocityX < 0 && task.status !== 'done') {
-          runOnJS(onMove)(task.id, 'next');
-          translateX.value = withSpring(-40);
-        } else {
-          translateX.value = withSpring(0);
+      const screenWidth = Dimensions.get('window').width;
+      
+      // Calcola in quale colonna dovrebbe finire basato sulla posizione X
+      // Usa uno scroll offset stimato (approssimativo, ma funziona)
+      const threshold = screenWidth / 3;
+      let newStatus = task.status;
+
+      if (event.translationX < -threshold && task.status !== 'done') {
+        newStatus = 'inprogress';
+        if (event.translationX < -threshold * 2 && task.status === 'todo') {
+          newStatus = 'done';
         }
-      } else {
-        translateX.value = withSpring(0);
+      } else if (event.translationX > threshold && task.status !== 'todo') {
+        newStatus = 'inprogress';
+        if (event.translationX > threshold * 2 && task.status === 'done') {
+          newStatus = 'todo';
+        }
       }
+
+      if (newStatus !== task.status) {
+        runOnJS(onStatusChange)(task.id, newStatus);
+      }
+
+      translateX.value = withSpring(0);
+      translateY.value = withSpring(0);
+      zIndex.value = 0;
+      onDragEnd();
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+    ],
+    zIndex: zIndex.value,
+    elevation: zIndex.value,
   }));
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[styles.card, animatedStyle]}>
+      <Animated.View style={[styles.card, animatedStyle, isDragging && styles.cardDragging]}>
         <View style={styles.cardContent}>
           <View style={styles.cardTextContainer}>
             <ThemedText style={styles.cardText}>{task.title}</ThemedText>
@@ -70,9 +111,9 @@ function TaskCard({
             <ThemedText style={styles.deleteBtnText}>✕</ThemedText>
           </TouchableOpacity>
         </View>
-        <ThemedText style={styles.cardHint}>
-          {task.status === 'todo' ? '👉 Trascina a destra' : task.status === 'inprogress' ? '👈 Sinistra / Destra 👉' : '👈 Trascina a sinistra'}
-        </ThemedText>
+        <View style={styles.dragHint}>
+          <ThemedText style={styles.dragHintText}>🖐️ Trascina per spostare</ThemedText>
+        </View>
       </Animated.View>
     </GestureDetector>
   );
@@ -85,6 +126,7 @@ export default function TodoScreen() {
     { id: '3', title: 'Consegna la versione finale', status: 'done' },
   ]);
   const [input, setInput] = useState('');
+  const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const addTask = () => {
     const title = input.trim();
@@ -96,18 +138,26 @@ export default function TodoScreen() {
     setInput('');
   };
 
+  const handleStatusChange = (id: string, newStatus: Task['status']) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === id ? { ...task, status: newStatus } : task
+      )
+    );
+  };
+
+  const removeTask = (id: string) => {
+    setTasks(prev => prev.filter(task => task.id !== id));
+  };
+
   const moveTask = (id: string, direction: 'next' | 'prev') => {
     setTasks(prev =>
       prev.map(task => {
         if (task.id !== id) return task;
         const nextStatus = direction === 'next' ? nextColumn(task.status) : prevColumn(task.status);
         return { ...task, status: nextStatus };
-      }),
+      })
     );
-  };
-
-  const removeTask = (id: string) => {
-    setTasks(prev => prev.filter(task => task.id !== id));
   };
 
   return (
@@ -117,7 +167,7 @@ export default function TodoScreen() {
           📊 Board
         </ThemedText>
         <ThemedText style={styles.headerSubtitle}>
-          Gestisci le tue attività
+          Gestisci le tue attività trascinandole
         </ThemedText>
       </View>
 
@@ -134,20 +184,25 @@ export default function TodoScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.columnsContainer}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.columnsContainer}
+        scrollEventThrottle={16}>
         {columns.map(column => (
           <View key={column.id} style={styles.column}>
             <View style={styles.columnHeader}>
               <ThemedText style={styles.columnIcon}>{column.icon}</ThemedText>
-              <ThemedText type="subtitle" style={styles.columnTitle}>
-                {column.title}
-              </ThemedText>
-              <View style={styles.columnBadge}>
-                <ThemedText style={styles.columnBadgeText}>
-                  {tasks.filter(t => t.status === column.id).length}
-                </ThemedText>
+              <View style={styles.columnTitleContainer}>
+                <ThemedText style={styles.columnTitle}>{column.title}</ThemedText>
+                <View style={styles.columnBadge}>
+                  <ThemedText style={styles.columnBadgeText}>
+                    {tasks.filter(t => t.status === column.id).length}
+                  </ThemedText>
+                </View>
               </View>
             </View>
+
             <View style={styles.cardsList}>
               {tasks.filter(task => task.status === column.id).length === 0 ? (
                 <ThemedText style={styles.emptyText}>Nessuna attività</ThemedText>
@@ -156,10 +211,41 @@ export default function TodoScreen() {
                   <TaskCard
                     key={task.id}
                     task={task}
-                    onMove={moveTask}
+                    onStatusChange={handleStatusChange}
                     onRemove={removeTask}
+                    isDragging={draggingId === task.id}
+                    onDragStart={setDraggingId}
+                    onDragEnd={() => setDraggingId(null)}
                   />
                 ))
+              )}
+            </View>
+
+            {/* Pulsanti per spostamento manuale */}
+            <View style={styles.columnActions}>
+              {column.id !== 'todo' && (
+                <TouchableOpacity
+                  style={styles.moveButton}
+                  onPress={() => {
+                    const tasksInColumn = tasks.filter(t => t.status === column.id);
+                    if (tasksInColumn.length > 0) {
+                      moveTask(tasksInColumn[0].id, 'prev');
+                    }
+                  }}>
+                  <ThemedText style={styles.moveButtonText}>←</ThemedText>
+                </TouchableOpacity>
+              )}
+              {column.id !== 'done' && (
+                <TouchableOpacity
+                  style={styles.moveButton}
+                  onPress={() => {
+                    const tasksInColumn = tasks.filter(t => t.status === column.id);
+                    if (tasksInColumn.length > 0) {
+                      moveTask(tasksInColumn[0].id, 'next');
+                    }
+                  }}>
+                  <ThemedText style={styles.moveButtonText}>→</ThemedText>
+                </TouchableOpacity>
               )}
             </View>
           </View>
@@ -224,11 +310,12 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   columnsContainer: {
+    flex: 1,
     paddingHorizontal: 12,
   },
   column: {
-    width: 300,
-    marginHorizontal: 4,
+    width: COLUMN_WIDTH,
+    marginHorizontal: COLUMN_MARGIN,
     backgroundColor: '#f3f4f6',
     borderRadius: 16,
     paddingVertical: 12,
@@ -246,8 +333,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     marginRight: 8,
   },
-  columnTitle: {
+  columnTitleContainer: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  columnTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: '#1f2937',
@@ -266,6 +358,8 @@ const styles = StyleSheet.create({
   cardsList: {
     paddingHorizontal: 8,
     paddingTop: 12,
+    paddingBottom: 8,
+    flex: 1,
   },
   card: {
     backgroundColor: '#fff',
@@ -275,6 +369,13 @@ const styles = StyleSheet.create({
     elevation: 2,
     borderLeftWidth: 4,
     borderLeftColor: '#2563eb',
+  },
+  cardDragging: {
+    elevation: 8,
+    shadowColor: '#2563eb',
+    shadowOpacity: 0.4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
   },
   cardContent: {
     flexDirection: 'row',
@@ -290,9 +391,9 @@ const styles = StyleSheet.create({
     color: '#1f2937',
   },
   deleteBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
     backgroundColor: '#fee2e2',
     justifyContent: 'center',
     alignItems: 'center',
@@ -301,12 +402,17 @@ const styles = StyleSheet.create({
   deleteBtnText: {
     color: '#dc2626',
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: 14,
   },
-  cardHint: {
+  dragHint: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#f3f4f6',
+  },
+  dragHintText: {
     fontSize: 11,
     color: '#9ca3af',
-    marginTop: 8,
     fontStyle: 'italic',
   },
   emptyText: {
@@ -314,5 +420,24 @@ const styles = StyleSheet.create({
     color: '#d1d5db',
     fontSize: 13,
     paddingVertical: 20,
+  },
+  columnActions: {
+    flexDirection: 'row',
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  moveButton: {
+    flex: 1,
+    backgroundColor: '#2563eb',
+    paddingVertical: 8,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  moveButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
   },
 });
