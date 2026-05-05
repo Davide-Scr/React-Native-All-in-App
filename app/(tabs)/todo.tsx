@@ -15,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
 const { width: screenWidth } = Dimensions.get('window');
-const COLUMN_WIDTH = screenWidth * 0.8;
+const COLUMN_WIDTH = (screenWidth - 40 - 32) / 3; // 40 = padding orizzontale totale, 32 = margini tra colonne
 
 interface Card {
   id: string;
@@ -388,7 +388,7 @@ export default function TodoScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.columnsContainer}
-          pagingEnabled
+          pagingEnabled={false}
           decelerationRate="fast"
           snapToInterval={COLUMN_WIDTH + 16}
           snapToAlignment="start"
