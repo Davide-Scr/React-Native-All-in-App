@@ -33,7 +33,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="todo"
         options={{
-          title: 'Trello',
+          title: 'To-Do App',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="rectangle.grid.1x2.fill" color={color} />,
         }}
       />
