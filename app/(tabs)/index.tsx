@@ -7,9 +7,17 @@ export default function HomeScreen() {
   const [display, setDisplay] = useState('0');
   const [firstValue, setFirstValue] = useState<number | null>(null);
   const [operator, setOperator] = useState<string>('');
+  const [isResult, setIsResult] = useState(false);
 
-  const inputDigit = (digit: string) => {
-    setDisplay(prev => (prev === '0' ? digit : prev + digit));
+  const inputDigit = (input: string) => {
+    if (input === '.' && display.includes('.')) return;
+    setDisplay(prev => {
+      if (prev === '0' || isResult) {
+        return input === '.' ? '0.' : input;
+      }
+      return prev + input;
+    });
+    if (isResult) setIsResult(false);
   };
 
   const handleOperator = (op: string) => {
@@ -23,6 +31,7 @@ export default function HomeScreen() {
       setOperator(op);
       setDisplay('0');
     }
+    setIsResult(false);
   };
 
   const compute = (): number => {
@@ -36,23 +45,30 @@ export default function HomeScreen() {
       case '*':
         return firstValue * current;
       case '/':
-        return current !== 0 ? firstValue / current : 0;
+        return firstValue / current;
       default:
         return current;
     }
   };
 
   const handleEquals = () => {
+    if (firstValue === null) return;
     const result = compute();
-    setDisplay(String(result));
+    if (!isFinite(result)) {
+      setDisplay('Error');
+    } else {
+      setDisplay(String(result));
+    }
     setFirstValue(null);
     setOperator('');
+    setIsResult(true);
   };
 
   const clear = () => {
     setDisplay('0');
     setFirstValue(null);
     setOperator('');
+    setIsResult(false);
   };
 
   const renderButton = (label: string, onPress: () => void, style?: any) => (
@@ -84,11 +100,12 @@ export default function HomeScreen() {
       </View>
       <View style={styles.row}>
         {renderButton('0', () => inputDigit('0'), { flex: 2 })}
-        {renderButton('C', clear)}
+        {renderButton('.', () => inputDigit('.'))}
         {renderButton('+', () => handleOperator('+'), styles.operator)}
       </View>
       <View style={styles.row}>
-        {renderButton('=', handleEquals, [styles.operator, { flex: 1 }])}
+        {renderButton('C', clear)}
+        {renderButton('=', handleEquals, [styles.operator, { flex: 2 }])}
       </View>
     </ThemedView>
   );

@@ -26,8 +26,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'Calcolatrice',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="calculator.fill" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="todo"
+        options={{
+          title: 'Trello',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="rectangle.grid.1x2.fill" color={color} />,
         }}
       />
     </Tabs>
