@@ -90,6 +90,8 @@ function CardItem({
             <TouchableOpacity
               style={[styles.actionButton, styles.moveButton]}
               onPress={() => onMoveLeft(card.id, columnId)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              activeOpacity={0.7}
             >
               <ThemedText style={styles.actionButtonText}>←</ThemedText>
             </TouchableOpacity>
@@ -98,6 +100,8 @@ function CardItem({
             <TouchableOpacity
               style={[styles.actionButton, styles.moveButton]}
               onPress={() => onMoveRight(card.id, columnId)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              activeOpacity={0.7}
             >
               <ThemedText style={styles.actionButtonText}>→</ThemedText>
             </TouchableOpacity>
@@ -105,6 +109,8 @@ function CardItem({
           <TouchableOpacity
             style={[styles.actionButton, styles.deleteButton]}
             onPress={() => onDelete(card.id, columnId)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            activeOpacity={0.7}
           >
             <ThemedText style={styles.actionButtonText}>×</ThemedText>
           </TouchableOpacity>
@@ -269,30 +275,15 @@ export default function TodoScreen() {
   // Elimina una card
   const handleDeleteCard = useCallback(
     (cardId: string, columnId: string) => {
-      const performDelete = () => {
-        setColumns((prevColumns) =>
-          prevColumns.map((column) =>
-            column.id === columnId
-              ? { ...column, cards: column.cards.filter((card) => card.id !== cardId) }
-              : column
-          )
-        );
-      };
-
-      Alert.alert(
-        'Conferma eliminazione',
-        'Sei sicuro di voler eliminare questa attività?',
-        [
-          { text: 'Annulla', style: 'cancel' },
-          {
-            text: 'Elimina',
-            style: 'destructive',
-            onPress: performDelete,
-          },
-        ]
+      updateColumns((prevColumns) =>
+        prevColumns.map((column) =>
+          column.id === columnId
+            ? { ...column, cards: column.cards.filter((card) => card.id !== cardId) }
+            : column
+        )
       );
     },
-    []
+    [updateColumns]
   );
 
   // Sposta card a sinistra
