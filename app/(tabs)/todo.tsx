@@ -15,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
 const { width: screenWidth } = Dimensions.get('window');
-const COLUMN_WIDTH = (screenWidth - 40 - 32) / 3; // 40 = padding orizzontale totale, 32 = margini tra colonne
+const COLUMN_WIDTH = (screenWidth - 40 - 32) / 3;
 
 interface Card {
   id: string;
@@ -34,19 +34,27 @@ const initialColumns: Column[] = [
     id: 'todo',
     title: 'Da fare',
     icon: '📋',
-    cards: [],
+    cards: [
+      { id: '1', title: 'Completare il progetto' },
+      { id: '2', title: 'Rivedere il codice' },
+    ],
   },
   {
     id: 'inprogress',
     title: 'In corso',
     icon: '⚙️',
-    cards: [],
+    cards: [
+      { id: '3', title: 'Testing dei componenti' },
+    ],
   },
   {
     id: 'done',
     title: 'Completato',
     icon: '✅',
-    cards: [],
+    cards: [
+      { id: '4', title: 'Setup iniziale' },
+      { id: '5', title: 'Creazione layout' },
+    ],
   },
 ];
 
@@ -215,26 +223,28 @@ export default function TodoScreen() {
     loadData();
   }, []);
 
-  // Salva dati su AsyncStorage
-  const saveData = useCallback(async (newColumns: Column[]) => {
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newColumns));
-    } catch (error) {
-      console.error('Errore nel salvataggio dei dati:', error);
-      Alert.alert('Errore', 'Impossibile salvare i dati');
-    }
-  }, []);
+  // Salva dati su AsyncStorage quando le colonne cambiano
+  useEffect(() => {
+    const saveData = async () => {
+      try {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(columns));
+      } catch (error) {
+        console.error('Errore nel salvataggio dei dati:', error);
+      }
+    };
 
-  // Aggiorna colonne e salva
+    // Non salvare durante il caricamento iniziale
+    if (!isLoading) {
+      saveData();
+    }
+  }, [columns, isLoading]);
+
+  // Aggiorna colonne
   const updateColumns = useCallback(
     (updater: (prevColumns: Column[]) => Column[]) => {
-      setColumns((prevColumns) => {
-        const newColumns = updater(prevColumns);
-        saveData(newColumns);
-        return newColumns;
-      });
+      setColumns((prevColumns) => updater(prevColumns));
     },
-    [saveData]
+    []
   );
 
   // Aggiungi una nuova card a una colonna
@@ -388,7 +398,7 @@ export default function TodoScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.columnsContainer}
-          pagingEnabled
+          pagingEnabled={false}
           decelerationRate="fast"
           snapToInterval={COLUMN_WIDTH + 16}
           snapToAlignment="start"
@@ -401,7 +411,7 @@ export default function TodoScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#0f172a',
   },
   keyboardAvoidingView: {
     flex: 1,
@@ -419,18 +429,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 60,
     paddingBottom: 20,
-    backgroundColor: '#2563eb',
+    backgroundColor: '#1e293b',
   },
   headerTitle: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#fff',
+    color: '#f8fafc',
     textAlign: 'center',
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#bfdbfe',
+    color: '#94a3b8',
     textAlign: 'center',
   },
   columnsContainer: {
@@ -440,14 +450,16 @@ const styles = StyleSheet.create({
   column: {
     width: COLUMN_WIDTH,
     marginRight: 16,
-    backgroundColor: '#fff',
+    backgroundColor: '#1e293b',
     borderRadius: 12,
     padding: 16,
     elevation: 3,
     shadowColor: '#000',
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.2,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
+    borderWidth: 1,
+    borderColor: '#334155',
   },
   columnHeader: {
     flexDirection: 'row',
@@ -455,7 +467,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#334155',
   },
   columnIcon: {
     fontSize: 24,
@@ -464,12 +476,12 @@ const styles = StyleSheet.create({
   columnTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#1e293b',
+    color: '#f8fafc',
     flex: 1,
   },
   columnCount: {
     fontSize: 14,
-    color: '#64748b',
+    color: '#94a3b8',
     fontWeight: '600',
   },
   cardsList: {
@@ -477,18 +489,20 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   card: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#0f172a',
     borderRadius: 8,
     marginBottom: 8,
     borderLeftWidth: 3,
-    borderLeftColor: '#2563eb',
+    borderLeftColor: '#3b82f6',
+    borderWidth: 1,
+    borderColor: '#334155',
   },
   cardContent: {
     padding: 12,
   },
   cardTitle: {
     fontSize: 14,
-    color: '#1e293b',
+    color: '#f8fafc',
     fontWeight: '500',
     marginBottom: 8,
   },
@@ -505,15 +519,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   moveButton: {
-    backgroundColor: '#e0f2fe',
+    backgroundColor: 'rgba(59, 130, 246, 0.3)',
   },
   deleteButton: {
-    backgroundColor: '#fee2e2',
+    backgroundColor: 'rgba(239, 68, 68, 0.3)',
   },
   actionButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1e293b',
+    color: '#f8fafc',
   },
   emptyState: {
     padding: 20,
@@ -521,7 +535,7 @@ const styles = StyleSheet.create({
   },
   emptyStateText: {
     fontSize: 14,
-    color: '#94a3b8',
+    color: '#64748b',
     fontStyle: 'italic',
   },
   addCardSection: {
@@ -531,23 +545,24 @@ const styles = StyleSheet.create({
   cardInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#d1d5db',
+    borderColor: '#334155',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    backgroundColor: '#fff',
+    backgroundColor: '#0f172a',
+    color: '#f8fafc',
   },
   addButton: {
     width: 44,
     height: 44,
-    backgroundColor: '#2563eb',
+    backgroundColor: '#3b82f6',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
   addButtonDisabled: {
-    backgroundColor: '#d1d5db',
+    backgroundColor: '#334155',
   },
   addButtonText: {
     fontSize: 20,
