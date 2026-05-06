@@ -269,6 +269,16 @@ export default function TodoScreen() {
   // Elimina una card
   const handleDeleteCard = useCallback(
     (cardId: string, columnId: string) => {
+      const performDelete = () => {
+        setColumns((prevColumns) =>
+          prevColumns.map((column) =>
+            column.id === columnId
+              ? { ...column, cards: column.cards.filter((card) => card.id !== cardId) }
+              : column
+          )
+        );
+      };
+
       Alert.alert(
         'Conferma eliminazione',
         'Sei sicuro di voler eliminare questa attività?',
@@ -277,20 +287,12 @@ export default function TodoScreen() {
           {
             text: 'Elimina',
             style: 'destructive',
-            onPress: () => {
-              updateColumns((prevColumns) =>
-                prevColumns.map((column) =>
-                  column.id === columnId
-                    ? { ...column, cards: column.cards.filter((card) => card.id !== cardId) }
-                    : column
-                )
-              );
-            },
+            onPress: performDelete,
           },
         ]
       );
     },
-    [updateColumns]
+    []
   );
 
   // Sposta card a sinistra
