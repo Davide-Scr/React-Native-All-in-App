@@ -388,7 +388,7 @@ export default function TodoScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.columnsContainer}
-          pagingEnabled={false}
+          pagingEnabled
           decelerationRate="fast"
           snapToInterval={COLUMN_WIDTH + 16}
           snapToAlignment="start"
